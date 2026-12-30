@@ -4,10 +4,11 @@ import { getSupabaseAdmin, isSupabaseConfigured } from '@/lib/supabaseServer';
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const name = String(body?.name || '').trim();
-    const email = String(body?.email || '').trim();
-    const subject = String(body?.subject || '').trim();
-    const message = String(body?.message || '').trim();
+    const name = String(body?.name || '').trim().slice(0, 120);
+    const email = String(body?.email || '').trim().slice(0, 160);
+    const subject = String(body?.subject || '').trim().slice(0, 200);
+    const message = String(body?.message || '').trim().slice(0, 2000);
+    const phone = body?.phone ? String(body.phone).trim().slice(0, 40) : null;
 
     if (!name || !email || !subject || !message) {
       return NextResponse.json(
@@ -18,16 +19,13 @@ export async function POST(req: NextRequest) {
 
     const supabase = getSupabaseAdmin();
     if (!supabase || !isSupabaseConfigured()) {
-      return NextResponse.json({
-        success: true,
-        source: 'local-fallback',
-      });
+      return NextResponse.json({ error: 'Service temporarily unavailable.' }, { status: 503 });
     }
 
     const { error } = await supabase.from('contact_messages').insert({
       name,
       email,
-      phone: body?.phone ? String(body.phone).trim() : null,
+      phone,
       subject,
       message,
     });

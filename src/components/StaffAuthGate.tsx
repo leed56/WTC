@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Lock, LogOut, Loader2, KeyRound } from 'lucide-react';
 
+const AUTH_HINT_KEY = 'wtc_staff_authed_v1';
+
 interface StaffAuthGateProps {
   children: React.ReactNode;
   portalTitle?: string;
@@ -14,25 +16,41 @@ export default function StaffAuthGate({
 }: StaffAuthGateProps) {
   const [checking, setChecking] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
-  const [usingDefaultPin, setUsingDefaultPin] = useState(false);
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const checkSession = async () => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
     try {
-      const res = await fetch('/api/staff/auth', { cache: 'no-store' });
+      const res = await fetch('/api/staff/auth', {
+        cache: 'no-store',
+        signal: controller.signal,
+      });
       const data = await res.json();
-      setAuthenticated(Boolean(data?.authenticated));
-      setUsingDefaultPin(Boolean(data?.usingDefaultPin));
+      const isAuthed = Boolean(data?.authenticated);
+      setAuthenticated(isAuthed);
+      if (typeof window !== 'undefined') {
+        if (isAuthed) {
+          sessionStorage.setItem(AUTH_HINT_KEY, '1');
+        } else {
+          sessionStorage.removeItem(AUTH_HINT_KEY);
+        }
+      }
     } catch {
       setAuthenticated(false);
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem(AUTH_HINT_KEY);
+      }
     } finally {
+      clearTimeout(timeoutId);
       setChecking(false);
     }
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Preserve the existing workbench synchronization behavior.
     checkSession();
   }, []);
 
@@ -50,6 +68,9 @@ export default function StaffAuthGate({
       if (!res.ok || !data?.authenticated) {
         setError(data?.error || 'Invalid Staff Access PIN.');
       } else {
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem(AUTH_HINT_KEY, '1');
+        }
         setAuthenticated(true);
         setPin('');
       }
@@ -61,6 +82,9 @@ export default function StaffAuthGate({
   };
 
   const handleLogout = async () => {
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem(AUTH_HINT_KEY);
+    }
     await fetch('/api/staff/auth', { method: 'DELETE' });
     setAuthenticated(false);
   };
@@ -141,11 +165,6 @@ export default function StaffAuthGate({
             </button>
           </form>
 
-          {usingDefaultPin && (
-            <p className="mt-5 text-[11px] text-slate-400 border-t border-slate-800 pt-4 leading-relaxed">
-              Default development PIN: <code className="text-amber-300">WTC-LAB-2026</code>. Set <code className="text-slate-300">STAFF_ACCESS_PIN</code> in Vercel Environment Variables for production.
-            </p>
-          )}
         </div>
       </div>
     );

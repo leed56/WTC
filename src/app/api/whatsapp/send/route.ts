@@ -1,6 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isStaffAuthenticated } from '@/lib/staffAuth';
+
+const ALLOWED_WHATSAPP_HOSTS = new Set(['api.wassenger.com', 'api.wassapi.com']);
+
+function isAllowedEndpoint(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === 'https:' && ALLOWED_WHATSAPP_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
 
 export async function POST(req: NextRequest) {
+  if (!(await isStaffAuthenticated())) {
+    return NextResponse.json(
+      { success: false, error: 'Staff authentication required.' },
+      { status: 401 }
+    );
+  }
   try {
     const body = await req.json();
     const {
@@ -59,7 +77,17 @@ export async function POST(req: NextRequest) {
 
     // If staff configured a live Wassapi / Wassenger API key, dispatch HTTP POST
     if (resolvedKey && resolvedKey.trim().length > 5) {
-      const payload: Record<string, any> = {
+      if (!isAllowedEndpoint(resolvedEndpoint)) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Unsupported WhatsApp gateway endpoint. Only HTTPS api.wassenger.com and api.wassapi.com are permitted.'
+          },
+          { status: 400 }
+        );
+      }
+
+      const payload: Record<string, unknown> = {
         phone: cleanPhone.startsWith('+') ? cleanPhone : `+${digitsOnly}`,
         to: digitsOnly,
         chatId: `${digitsOnly}@c.us`,
@@ -123,11 +151,13 @@ export async function POST(req: NextRequest) {
       notice:
         'Report formatted for Wassapi / WhatsApp delivery. Configure your live Wassapi API Token in Settings for background auto-dispatch, or use the 1-Click WhatsApp Launch.'
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : 'Unexpected error in WhatsApp API dispatch.';
     return NextResponse.json(
       {
         success: false,
-        error: err?.message || 'Unexpected error in WhatsApp API dispatch.'
+        error: message
       },
       { status: 500 }
     );

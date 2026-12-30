@@ -8,27 +8,26 @@ import {
   Search,
   Trash2,
   ExternalLink,
-  RotateCcw,
   CheckCircle2,
   Sparkles,
-  Flame,
-  Layers,
   FileCheck2,
-  Printer
+  FileSpreadsheet
 } from 'lucide-react';
-import { GemCertificate, INITIAL_CERTIFICATES } from '@/lib/gemData';
+import { GemCertificate } from '@/lib/gemData';
 import {
   getStoredCertificates,
   fetchCertificatesFromApi,
+  fetchNextReportNumber,
   saveCertificateToApi,
-  deleteCertificateFromApi,
-  resetToDefaultCertificates
+  deleteCertificateFromApi
 } from '@/lib/certificateStore';
 import StaffAuthGate from '@/components/StaffAuthGate';
 import AdminCustomerInvoicePanel from '@/components/AdminCustomerInvoicePanel';
 
-export default function AdminPage() {
-  const [certs, setCerts] = useState<GemCertificate[]>([]);
+function AdminDashboardContent() {
+  const [certs, setCerts] = useState<GemCertificate[]>(() =>
+    typeof window !== 'undefined' ? getStoredCertificates() : []
+  );
   const [filterType, setFilterType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -36,8 +35,9 @@ export default function AdminPage() {
 
   // Form State for new certificate
   const [newCert, setNewCert] = useState<Partial<GemCertificate>>({
-    reportNumber: 'WTC-2026-7841',
-    issueDate: '2026-11-12',
+    reportNumber: 'WTC-26-1001',
+    issueDate: '2026-11-21',
+    itemDescription: 'Single Loose Stone',
     stoneType: 'Natural',
     species: 'Natural Corundum',
     variety: 'Natural Blue Sapphire',
@@ -55,13 +55,27 @@ export default function AdminPage() {
     microscopicObservations: 'Intact rutile silk, liquid healed fractures, undisturbed zoning.',
     comments: 'Exceptional natural sapphire with unenhanced color and transparency.',
     imageUrl: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?q=80&w=800&auto=format&fit=crop',
-    securityHash: 'WTC-AUTH-7841-VER',
+    securityHash: 'WTC-26-AUTH-1001-LK',
     status: 'Issued'
   });
 
   useEffect(() => {
-    setCerts(getStoredCertificates());
-    fetchCertificatesFromApi().then((list) => setCerts(list));
+    let active = true;
+    fetchCertificatesFromApi().then((list) => {
+      if (active) setCerts(list);
+    });
+    fetchNextReportNumber().then((nextNo) => {
+      if (!active) return;
+      setNewCert((prev) => ({
+        ...prev,
+        reportNumber: nextNo,
+        issueDate: new Date().toISOString().split('T')[0],
+        securityHash: `WTC-26-AUTH-${nextNo.slice(-4)}-LK`
+      }));
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const showNotify = (msg: string) => {
@@ -71,17 +85,15 @@ export default function AdminPage() {
 
   const handleDelete = async (reportNumber: string) => {
     if (confirm(`Are you sure you want to delete report ${reportNumber}?`)) {
-      await deleteCertificateFromApi(reportNumber);
+      const res = await deleteCertificateFromApi(reportNumber);
+      if (!res.ok) {
+        showNotify(`Failed to delete ${reportNumber}: ${res.error}`);
+        setCerts(await fetchCertificatesFromApi());
+        return;
+      }
+      setCerts((prev) => prev.filter((c) => c.reportNumber.toUpperCase() !== reportNumber.toUpperCase()));
       setCerts(await fetchCertificatesFromApi());
       showNotify(`Deleted report ${reportNumber}`);
-    }
-  };
-
-  const handleReset = () => {
-    if (confirm('Reset certificate database to default seed records?')) {
-      const reset = resetToDefaultCertificates();
-      setCerts(reset);
-      showNotify('Database reset to default certificates.');
     }
   };
 
@@ -89,10 +101,12 @@ export default function AdminPage() {
     e.preventDefault();
     if (!newCert.reportNumber || !newCert.variety) return;
 
+    const cleanNumber = newCert.reportNumber.trim().toUpperCase();
     const fullCert: GemCertificate = {
-      reportNumber: newCert.reportNumber.trim().toUpperCase(),
+      reportNumber: cleanNumber,
       issueDate: newCert.issueDate || new Date().toISOString().split('T')[0],
-      stoneType: newCert.stoneType as any,
+      itemDescription: newCert.itemDescription || 'Single Loose Stone',
+      stoneType: (newCert.stoneType || 'Natural') as GemCertificate['stoneType'],
       species: newCert.species || 'Natural Corundum',
       variety: newCert.variety,
       shapeAndCut: newCert.shapeAndCut || 'Oval Mixed Cut',
@@ -109,7 +123,8 @@ export default function AdminPage() {
       microscopicObservations: newCert.microscopicObservations || 'Standard diagnostic inclusions examined.',
       comments: newCert.comments || 'Verified under standard gemological procedures.',
       imageUrl: newCert.imageUrl || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?q=80&w=800&auto=format&fit=crop',
-      securityHash: `WTC-AUTH-${Math.floor(1000 + Math.random() * 9000)}-SEC`,
+      gemologistName: 'WTC Gemological Team',
+      securityHash: `WTC-26-AUTH-${cleanNumber.slice(-4)}-LK`,
       status: 'Issued'
     };
 
@@ -118,10 +133,12 @@ export default function AdminPage() {
     setIsModalOpen(false);
     showNotify(`Report ${fullCert.reportNumber} created successfully!`);
 
-    // Reset form for next
+    // Prepare next sequential report number (WTC-26-1001+)
+    const nextNo = await fetchNextReportNumber([cleanNumber]);
     setNewCert({
-      reportNumber: `WTC-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      reportNumber: nextNo,
       issueDate: new Date().toISOString().split('T')[0],
+      itemDescription: 'Single Loose Stone',
       stoneType: 'Natural',
       species: 'Natural Corundum',
       variety: 'Natural Blue Sapphire',
@@ -135,6 +152,7 @@ export default function AdminPage() {
       imageUrl: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?q=80&w=800&auto=format&fit=crop',
       microscopicObservations: 'Intact silk, liquid healed fractures, undisturbed zoning.',
       comments: 'Tested under standard gemological procedures.',
+      securityHash: `WTC-26-AUTH-${nextNo.slice(-4)}-LK`,
       status: 'Issued'
     });
   };
@@ -149,7 +167,6 @@ export default function AdminPage() {
   });
 
   return (
-    <StaffAuthGate portalTitle="WTC Gem Lab Registry Admin">
       <div className="py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Notification */}
@@ -176,25 +193,36 @@ export default function AdminPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/staff-lab"
+            <a
+              href="https://studio.wtcgemlab.lk"
+              target="_blank"
+              rel="noopener noreferrer"
               className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-slate-950 font-cinzel font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-lg transition active:scale-95"
             >
               <Sparkles className="w-4 h-4" />
-              <span>Gemological Diagnostic Engine (R.I. &amp; S.G. Studio)</span>
+              <span>Open WTC Report Studio</span>
+            </a>
+
+            <Link
+              href="/admin/accounting"
+              className="px-4 py-2 rounded-xl bg-[#0C1939] hover:bg-[#132654] border border-[#C9A243]/60 text-[#F5D77A] font-bold text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95"
+              title="Open Executive Owner Financial & Accounting Suite"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-[#C9A243]" />
+              <span>Owner Accounting</span>
             </Link>
 
             <button
-              onClick={handleReset}
-              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono border border-slate-700 flex items-center gap-1.5 transition"
-              title="Reset Demo Records"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Demo Seed</span>
-            </button>
-
-            <button
-              onClick={() => setIsModalOpen(true)}
+              onClick={async () => {
+                const nextNo = await fetchNextReportNumber();
+                setNewCert((prev) => ({
+                  ...prev,
+                  reportNumber: nextNo,
+                  issueDate: new Date().toISOString().split('T')[0],
+                  securityHash: `WTC-26-AUTH-${nextNo.slice(-4)}-LK`
+                }));
+                setIsModalOpen(true);
+              }}
               className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 font-bold text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95"
             >
               <Plus className="w-4 h-4" />
@@ -358,7 +386,12 @@ export default function AdminPage() {
                     <label className="block text-slate-400 font-mono mb-1">Stone Classification *</label>
                     <select
                       value={newCert.stoneType}
-                      onChange={(e) => setNewCert({ ...newCert, stoneType: e.target.value as any })}
+                      onChange={(e) =>
+                        setNewCert({
+                          ...newCert,
+                          stoneType: e.target.value as GemCertificate['stoneType']
+                        })
+                      }
                       className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono"
                     >
                       <option value="Natural">Natural (Unheated)</option>
@@ -505,6 +538,13 @@ export default function AdminPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <StaffAuthGate portalTitle="WTC Gem Lab Registry Admin">
+      <AdminDashboardContent />
     </StaffAuthGate>
   );
 }

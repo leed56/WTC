@@ -1,6 +1,13 @@
+export const REPORT_MEASUREMENT_NOTICE_LINES = [
+  'Measurements may vary due to instrument tolerances, test conditions, and operator technique.',
+  'Contact WTC Gem Lab if you suspect a measurement or reporting error.',
+] as const;
+export const REPORT_MEASUREMENT_NOTICE = REPORT_MEASUREMENT_NOTICE_LINES.join(' ');
+
 export interface GemCertificate {
   reportNumber: string;
   issueDate: string;
+  itemDescription?: string; // e.g. "Single Loose Stone", "Double Loose Stones", "Single Rough Stone"
   stoneType: 'Natural' | 'Heated' | 'Synthetic' | 'Treated';
   species: string;
   variety: string;
@@ -10,7 +17,9 @@ export interface GemCertificate {
   color: string; // e.g. "Blue", "Royal Blue", "Pigeon Blood Red"
   transparency: string; // e.g. "Transparent", "Semi-Transparent"
   treatment: string;
+  omitPvcTreatment?: boolean;
   treatmentDetails?: string;
+  origin?: string;
   originOpinion?: string;
   refractiveIndex?: string;
   birefringence?: string;
@@ -20,10 +29,14 @@ export interface GemCertificate {
   microscopicObservations: string;
   comments: string;
   imageUrl: string;
+  incandescentImageUrl?: string; // Optional 2nd photo under incandescent light for Alexandrite / Color-Change gems
   microscopeImageUrl?: string;
   showMicroscopeOnReport?: boolean;
   gemologistName?: string;
+  gemologistTitle?: string;
   secondGemologistName?: string;
+  secondGemologistTitle?: string;
+  pvcBigTitle?: string;
   clientName?: string;
   clientPhone?: string;
   qrCodeUrl?: string;
@@ -31,14 +44,58 @@ export interface GemCertificate {
   status: 'Issued' | 'Archived';
 }
 
+export function updateGemClassification(
+  cert: GemCertificate,
+  stoneType: GemCertificate['stoneType']
+): Partial<GemCertificate> {
+  const treatment = {
+    Natural: 'Treatment not determined',
+    Heated: 'Indications of heating (Heated)',
+    Treated: 'Indications of treatment',
+    Synthetic: 'Synthetic',
+  }[stoneType];
+  if (stoneType === 'Synthetic') {
+    const syntheticName = (name: string) => {
+      const material = name.trim().replace(/^natural\s+/i, '');
+      return !material || /^(?:synthetic|lab(?:oratory)?[- ](?:grown|created))\b/i.test(material)
+        ? material : `Synthetic ${material}`;
+    };
+    const reviewNote = (note?: string) => /\b(?:natural (?:inclusion|origin|stone)|unaltered internal crystal|intact, sharp acicular rutile silk needles|intact natural silk|no evidence of any treatment)\b/i.test(note || '') ? '' : note;
+    return {
+      stoneType, treatment, omitPvcTreatment: false,
+      species: syntheticName(cert.species), variety: syntheticName(cert.variety),
+      comments: reviewNote(cert.comments) ?? '',
+      microscopicObservations: reviewNote(cert.microscopicObservations) ?? '',
+      treatmentDetails: reviewNote(cert.treatmentDetails),
+      originOpinion: '',
+    };
+  }
+  const naturalName = (name: string) => name.replace(/^(?:synthetic|lab(?:oratory)?[- ](?:grown|created))\s+/i, 'Natural ');
+  return {
+    stoneType, treatment, omitPvcTreatment: false,
+    ...(cert.stoneType === 'Synthetic' ? { species: naturalName(cert.species), variety: naturalName(cert.variety) } : {}),
+  };
+}
+
+export const PUBLIC_VERIFY_BASE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://wtcgemlab.lk'
+).replace(/\/+$/, '');
+
+export function getPublicVerifyUrl(reportNumber?: string): string {
+  const clean = (reportNumber || '').trim();
+  return clean
+    ? `${PUBLIC_VERIFY_BASE_URL}/verify?id=${encodeURIComponent(clean)}`
+    : `${PUBLIC_VERIFY_BASE_URL}/verify`;
+}
+
 export const LAB_CONTACT_INFO = {
   name: "WTC GEM LAB",
   tagline: "International Standards. Trusted Certainty.",
   subtagline: "Your Trusted Gemological Partner in Sri Lanka and Beyond",
   motto: "ANALYSE • IDENTIFY • ASSURE",
-  address: "World Trade Center, No 26, 5th floor, Colombo 01, Sri Lanka",
-  phone: "+94 77 058 5935",
-  mobile: "+94 77 058 5935",
+  address: "World Trade Center, Gem & Jewellery Exchange, No. 26, 5th Floor, Colombo 01 (In front of Stock Exchange)",
+  phone: "+94 77 577 3246",
+  mobile: "+94 77 577 3246",
   email: "inquiry@wtcgemlab.lk",
   website: "www.wtcgemlab.lk",
   hours: "Monday – Friday: 9:00 AM – 6:00 PM (Sat: 9:00 AM – 2:00 PM)"
@@ -46,8 +103,9 @@ export const LAB_CONTACT_INFO = {
 
 export const INITIAL_CERTIFICATES: GemCertificate[] = [
   {
-    reportNumber: "WTC-26-000125",
-    issueDate: "2026-11-07",
+    reportNumber: "WTC-26-0001",
+    issueDate: "2026-11-20",
+    itemDescription: "Single Loose Stone",
     stoneType: "Natural",
     species: "Natural Corundum",
     variety: "Natural Blue Sapphire",
@@ -56,7 +114,7 @@ export const INITIAL_CERTIFICATES: GemCertificate[] = [
     dimensions: "7.10 × 5.20 × 3.40 mm",
     color: "Blue",
     transparency: "Transparent",
-    treatment: "As determined by examination (No evidence of significant treatment)",
+    treatment: "No Indications of Thermal Treatment (Unheated)",
     treatmentDetails: "Tested for thermal alteration; natural rutile needles and intact fluid inclusions confirm unheated state.",
     originOpinion: "Sri Lanka (Ceylon)",
     refractiveIndex: "1.762 - 1.770",
@@ -65,12 +123,14 @@ export const INITIAL_CERTIFICATES: GemCertificate[] = [
     microscopicObservations: "Natural gemstone with no indications of synthetic origin. Intact natural silk (rutile) and characteristic natural healing fissures.",
     comments: "This report is issued for identification purposes only and does not constitute a valuation.",
     imageUrl: "/brand/wtc_pvc_card.jpeg",
-    securityHash: "WTC-26-AUTH-000125-LK",
+    gemologistName: "WTC Gemological Team",
+    securityHash: "WTC-26-AUTH-0001-LK",
     status: "Issued"
   },
   {
-    reportNumber: "WTC-26-000284",
-    issueDate: "2026-11-08",
+    reportNumber: "WTC-26-0002",
+    issueDate: "2026-11-20",
+    itemDescription: "Single Loose Stone",
     stoneType: "Heated",
     species: "Natural Corundum",
     variety: "Natural Ruby",
@@ -88,12 +148,14 @@ export const INITIAL_CERTIFICATES: GemCertificate[] = [
     microscopicObservations: "Partially dissolved silk, discoid thermal expansion halos around crystal inclusions. No lead-glass or resin residues detected.",
     comments: "Traditional heat treatment to enhance clarity and color. Natural origin confirmed.",
     imageUrl: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?q=80&w=800&auto=format&fit=crop",
-    securityHash: "WTC-26-AUTH-000284-LK",
+    gemologistName: "WTC Gemological Team",
+    securityHash: "WTC-26-AUTH-0002-LK",
     status: "Issued"
   },
   {
-    reportNumber: "WTC-26-000392",
-    issueDate: "2026-11-09",
+    reportNumber: "WTC-26-0003",
+    issueDate: "2026-11-20",
+    itemDescription: "Single Loose Stone",
     stoneType: "Synthetic",
     species: "Synthetic Beryl",
     variety: "Synthetic Hydrothermal Emerald",
@@ -111,12 +173,14 @@ export const INITIAL_CERTIFICATES: GemCertificate[] = [
     microscopicObservations: "Distinct chevron/wavy growth patterns and hydrothermal two-phase nail-head spicules characteristic of hydrothermal synthesis.",
     comments: "Laboratory-grown gemstone possessing chemical, physical, and optical properties equivalent to natural emerald.",
     imageUrl: "https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?q=80&w=800&auto=format&fit=crop",
-    securityHash: "WTC-26-AUTH-000392-LK",
+    gemologistName: "WTC Gemological Team",
+    securityHash: "WTC-26-AUTH-0003-LK",
     status: "Issued"
   },
   {
-    reportNumber: "WTC-26-000415",
-    issueDate: "2026-11-05",
+    reportNumber: "WTC-26-0004",
+    issueDate: "2026-11-20",
+    itemDescription: "Single Loose Stone",
     stoneType: "Natural",
     species: "Natural Spinel",
     variety: "Natural Cobalt Blue Spinel",
@@ -125,7 +189,7 @@ export const INITIAL_CERTIFICATES: GemCertificate[] = [
     dimensions: "8.90 × 7.60 × 5.10 mm",
     color: "Vivid Cobalt Blue",
     transparency: "Transparent",
-    treatment: "No Indications of Any Treatment (Untreated)",
+    treatment: "No Indications of Thermal Treatment (Unheated)",
     treatmentDetails: "Screened for heating and diffusion. Completely natural and untreated specimen.",
     originOpinion: "Sri Lanka (Ceylon)",
     refractiveIndex: "1.718 (Isotropic)",
@@ -134,7 +198,8 @@ export const INITIAL_CERTIFICATES: GemCertificate[] = [
     microscopicObservations: "Iron-stained healed tension fractures, minute octahedral inclusions, and typical singly refracting optic character.",
     comments: "Rare untreated Ceylon cobalt blue spinel with vibrant electric luster.",
     imageUrl: "https://images.unsplash.com/photo-1600003014755-ba31aa59c4b6?q=80&w=800&auto=format&fit=crop",
-    securityHash: "WTC-26-AUTH-000415-LK",
+    gemologistName: "WTC Gemological Team",
+    securityHash: "WTC-26-AUTH-0004-LK",
     status: "Issued"
   }
 ];

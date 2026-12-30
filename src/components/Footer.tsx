@@ -76,7 +76,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link href="/services#formats" className="hover:text-amber-400 transition-colors">
-                  3 Report Formats (Sticker, Card, A4)
+                  Report Formats (Sticker, Card, Detailed Report Certificate)
                 </Link>
               </li>
             </ul>
@@ -99,13 +99,13 @@ export default function Footer() {
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 shrink-0" />
                 <div>
                   <strong className="text-slate-200 block">2. PVC Smart Card (85.6 &times; 54 mm)</strong>
-                  <span>CR80 wallet card with scannable QR code</span>
+                  <span>CR80 wallet card with online Report Number verification</span>
                 </div>
               </li>
               <li className="flex items-start gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 shrink-0" />
                 <div>
-                  <strong className="text-slate-200 block">3. A4 Gemological Report</strong>
+                  <strong className="text-slate-200 block">3. Detailed Report Certificate</strong>
                   <span>Full archival certificate with luxury folder</span>
                 </div>
               </li>
@@ -153,8 +153,6 @@ export default function Footer() {
             <Link href="/about" className="hover:text-slate-300">Code of Ethics</Link>
             <span>&bull;</span>
             <Link href="/submission" className="hover:text-slate-300">Submit Stone</Link>
-            <span>&bull;</span>
-            <Link href="/admin" className="text-amber-400/80 hover:text-amber-300 font-mono">Staff Login</Link>
           </div>
         </div>
       </div>

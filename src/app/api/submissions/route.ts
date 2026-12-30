@@ -32,9 +32,21 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const clientName = String(body?.clientName || '').trim();
-    const phone = String(body?.phone || '').trim();
-    const email = String(body?.email || '').trim();
+    const clientName = String(body?.clientName || '').trim().slice(0, 120);
+    const phone = String(body?.phone || '').trim().slice(0, 40);
+    const email = String(body?.email || '').trim().slice(0, 160);
+    const companyName = body?.company ? String(body.company).trim().slice(0, 160) : null;
+    const rawCount = Number(body?.stoneCount);
+    const stoneCount = Number.isFinite(rawCount)
+      ? Math.min(500, Math.max(1, Math.floor(rawCount)))
+      : 1;
+    const serviceTier = String(body?.serviceTier || 'Full Gemological Certificate')
+      .trim()
+      .slice(0, 160);
+    const shippingMethod = String(body?.shippingMethod || 'walk-in')
+      .trim()
+      .slice(0, 60);
+    const notes = body?.notes ? String(body.notes).trim().slice(0, 2000) : null;
 
     if (!clientName || !phone || !email) {
       return NextResponse.json(
@@ -44,28 +56,24 @@ export async function POST(req: NextRequest) {
     }
 
     const voucherCode =
-      String(body?.voucherCode || '').trim() ||
+      String(body?.voucherCode || '').trim().slice(0, 40) ||
       `WTC-SUB-${Math.floor(100000 + Math.random() * 900000)}`;
 
     const supabase = getSupabaseAdmin();
     if (!supabase || !isSupabaseConfigured()) {
-      return NextResponse.json({
-        success: true,
-        source: 'local-fallback',
-        voucherCode,
-      });
+      return NextResponse.json({ error: 'Service temporarily unavailable.' }, { status: 503 });
     }
 
     const { error } = await supabase.from('submissions').insert({
       voucher_code: voucherCode,
       client_name: clientName,
-      company_name: body?.company ? String(body.company).trim() : null,
+      company_name: companyName,
       phone,
       email,
-      stone_count: Number(body?.stoneCount) || 1,
-      service_tier: String(body?.serviceTier || 'Full Gemological Certificate'),
-      shipping_method: String(body?.shippingMethod || 'walk-in'),
-      notes: body?.notes ? String(body.notes).trim() : null,
+      stone_count: stoneCount,
+      service_tier: serviceTier,
+      shipping_method: shippingMethod,
+      notes,
     });
 
     if (error) {

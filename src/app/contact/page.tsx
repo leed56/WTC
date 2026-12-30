@@ -77,7 +77,6 @@ export default function ContactPage() {
                 <div>
                   <div className="font-semibold text-white font-cinzel text-sm">Email Inquiries</div>
                   <div className="text-slate-300 font-mono">{LAB_CONTACT_INFO.email}</div>
-                  <div className="text-slate-400 font-mono">info@wtcgemlab.lk</div>
                 </div>
               </div>
 

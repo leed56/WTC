@@ -1,5 +1,4 @@
-const sharp = require('sharp');
-const fs = require('fs');
+import sharp from 'sharp';
 
 async function processLogo() {
   const inputPath = 'public/brand/user_uploaded_logo.jpg';

@@ -2,13 +2,9 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { ShieldCheck, Search, AlertCircle, FileText, Sparkles, CheckCircle2 } from 'lucide-react';
-import { GemCertificate, INITIAL_CERTIFICATES } from '@/lib/gemData';
-import {
-  fetchCertificatesFromApi,
-  findCertificateFromApi,
-  getStoredCertificates,
-} from '@/lib/certificateStore';
+import { ShieldCheck, Search, AlertCircle, FileText } from 'lucide-react';
+import type { GemCertificate } from '@/lib/gemData';
+import { findCertificateFromApi } from '@/lib/certificateStore';
 import CertificateViewer from '@/components/CertificateViewer';
 
 function VerifyContent() {
@@ -18,39 +14,34 @@ function VerifyContent() {
 
   const [searchId, setSearchId] = useState(queryId || '');
   const [currentCert, setCurrentCert] = useState<GemCertificate | null>(null);
-  const [hasSearched, setHasSearched] = useState(false);
-  const [allCertificates, setAllCertificates] = useState<GemCertificate[]>(INITIAL_CERTIFICATES);
+  const [verifiedQuery, setVerifiedQuery] = useState<string | null>(null);
+  const [lookupAttempt, setLookupAttempt] = useState(0);
+  const [registryError, setRegistryError] = useState(false);
 
   useEffect(() => {
-    setAllCertificates(getStoredCertificates());
-    fetchCertificatesFromApi().then((list) => setAllCertificates(list));
+    if (!queryId) return;
+    let active = true;
+    findCertificateFromApi(queryId).then((match) => {
+      if (!active) return;
+      setCurrentCert(match);
+      setRegistryError(false);
+      setVerifiedQuery(queryId);
+    }).catch(() => {
+      if (!active) return;
+      setCurrentCert(null);
+      setRegistryError(true);
+      setVerifiedQuery(queryId);
+    });
+    return () => { active = false; };
+  }, [queryId, lookupAttempt]);
 
-    if (queryId) {
-      setSearchId(queryId);
-      findCertificateFromApi(queryId).then((match) => {
-        setCurrentCert(match);
-        setHasSearched(true);
-      });
-    }
-  }, [queryId]);
-
-  const handleSearch = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const handleSearch = (event: React.FormEvent) => {
+    event.preventDefault();
     if (!searchId.trim()) return;
-
-    const trimmed = searchId.trim().toUpperCase();
-    router.push(`/verify?id=${encodeURIComponent(trimmed)}`);
-    const match = await findCertificateFromApi(trimmed);
-    setCurrentCert(match);
-    setHasSearched(true);
-  };
-
-  const handleQuickSelect = async (id: string) => {
-    setSearchId(id);
-    router.push(`/verify?id=${encodeURIComponent(id)}`);
-    const match = await findCertificateFromApi(id);
-    setCurrentCert(match);
-    setHasSearched(true);
+    const reportNumber = searchId.trim().toUpperCase();
+    setVerifiedQuery(null);
+    if (queryId === reportNumber) setLookupAttempt((attempt) => attempt + 1);
+    else router.push(`/verify?id=${encodeURIComponent(reportNumber)}`);
   };
 
   return (
@@ -66,7 +57,7 @@ function VerifyContent() {
             Online Report Verification
           </h1>
           <p className="mt-2 text-sm text-slate-300">
-            Verify the authenticity of any WTC Gem Lab certificate by entering the official report number or scanning the QR code on your certificate card.
+            Verify the authenticity of any WTC Gem Lab certificate by entering the official Report Number printed on your PVC Card or Detailed Certificate.
           </p>
 
           {/* Search Form */}
@@ -79,7 +70,7 @@ function VerifyContent() {
                 type="text"
                 value={searchId}
                 onChange={(e) => setSearchId(e.target.value)}
-                placeholder="e.g. WTC-2026-1048"
+                placeholder="e.g. WTC-26-1001"
                 className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-sm font-mono focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
               />
             </div>
@@ -92,50 +83,29 @@ function VerifyContent() {
             </button>
           </form>
 
-          {/* Quick Click Badges */}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
-            <span className="text-slate-400 font-mono text-[11px]">Recent Reports:</span>
-            {allCertificates.slice(0, 5).map((c) => (
-              <button
-                key={c.reportNumber}
-                onClick={() => handleQuickSelect(c.reportNumber)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-mono border transition ${
-                  currentCert?.reportNumber === c.reportNumber
-                    ? 'bg-amber-500 text-slate-950 font-bold border-amber-400'
-                    : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700 hover:text-white'
-                }`}
-              >
-                {c.reportNumber} ({c.stoneType})
-              </button>
-            ))}
           </div>
-        </div>
 
         {/* Search Results */}
-        {currentCert ? (
+        {queryId && queryId !== verifiedQuery ? (
+          <p role="status" className="text-center text-slate-300">Checking the live registry…</p>
+        ) : currentCert ? (
           <div className="animate-in fade-in duration-300">
             <CertificateViewer cert={currentCert} showBackToSearch={true} />
           </div>
-        ) : hasSearched ? (
+        ) : registryError ? (
+          <p role="alert" className="text-center text-amber-300">Live verification is unavailable. Please try again.</p>
+        ) : verifiedQuery ? (
           <div className="max-w-xl mx-auto p-8 rounded-2xl bg-slate-900/80 border border-red-500/30 text-center">
             <div className="w-12 h-12 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center mx-auto mb-4">
               <AlertCircle className="w-6 h-6" />
             </div>
             <h3 className="text-lg font-serif font-bold text-white">Report Not Found</h3>
             <p className="text-xs text-slate-400 mt-2">
-              No official record matching report number <span className="font-mono text-amber-400 font-bold">&quot;{searchId}&quot;</span> was found in our verification registry.
+              No official record matching report number <span className="font-mono text-amber-400 font-bold">&quot;{verifiedQuery}&quot;</span> was found in our verification registry.
             </p>
             <p className="text-xs text-slate-500 mt-2">
-              Please double check the format on your printed certificate (e.g., <code className="text-slate-300">WTC-2026-1048</code>) or contact our laboratory support directly.
+              Please double check the format on your printed certificate (e.g., <code className="text-slate-300">WTC-26-0001</code>) or contact our laboratory support directly.
             </p>
-            <div className="mt-6 flex justify-center gap-3">
-              <button
-                onClick={() => handleQuickSelect('WTC-2026-1048')}
-                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-amber-300 border border-slate-700"
-              >
-                Try Sample: WTC-2026-1048
-              </button>
-            </div>
           </div>
         ) : (
           /* Empty State Guide */

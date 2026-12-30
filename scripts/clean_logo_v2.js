@@ -1,4 +1,4 @@
-const sharp = require('sharp');
+import sharp from 'sharp';
 
 async function cleanAndAlignLogo() {
   const inputPath = 'public/brand/user_uploaded_logo.jpg';

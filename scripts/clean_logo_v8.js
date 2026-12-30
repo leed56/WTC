@@ -1,4 +1,4 @@
-const sharp = require('sharp');
+import sharp from 'sharp';
 
 async function generateCleanLogoV8() {
   // Start from our clean v7 image (which already has WTC scaled to 75%, T centered under the diamond pointer at x=426, and all seams removed)

@@ -38,14 +38,13 @@ export function proxy(request: NextRequest) {
   const method = request.method.toUpperCase();
 
   // Block staff UI pages online
-  if (pathname.startsWith('/staff-lab') || pathname.startsWith('/admin')) {
+  if (pathname.startsWith('/admin')) {
     return new NextResponse('Not Found', { status: 404 });
   }
 
   // Block staff-only API routes & write methods online
   const isBlockedApi =
     pathname.startsWith('/api/staff') ||
-    pathname.startsWith('/api/microscope') ||
     pathname.startsWith('/api/whatsapp') ||
     pathname.startsWith('/api/customers') ||
     pathname.startsWith('/api/invoices') ||
@@ -62,12 +61,9 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/staff-lab',
-    '/staff-lab/:path*',
     '/admin',
     '/admin/:path*',
     '/api/staff/:path*',
-    '/api/microscope/:path*',
     '/api/whatsapp/:path*',
     '/api/customers/:path*',
     '/api/invoices/:path*',

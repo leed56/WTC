@@ -8,8 +8,6 @@ import {
   Search,
   Menu,
   X,
-  Sparkles,
-  User,
   Clock,
   Phone,
   Mail,
@@ -40,25 +38,6 @@ export default function Navbar() {
             <Mail className="w-3 h-3 text-amber-400 shrink-0" />
             <span>{LAB_CONTACT_INFO.email}</span>
           </div>
-          {(!process.env.NEXT_PUBLIC_VERCEL_ENV ||
-            process.env.NEXT_PUBLIC_STAFF_PORTAL_ENABLED === 'true') && (
-            <div className="flex items-center gap-3 pl-2 sm:border-l sm:border-slate-800">
-              <Link
-                href="/staff-lab"
-                className="flex items-center gap-1 text-amber-300 hover:text-amber-200 font-semibold transition-colors whitespace-nowrap"
-              >
-                <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
-                <span>Lab Engine</span>
-              </Link>
-              <Link
-                href="/admin"
-                className="flex items-center gap-1 text-slate-300 hover:text-amber-300 transition-colors whitespace-nowrap"
-              >
-                <User className="w-3 h-3 text-amber-400 shrink-0" />
-                <span>Staff Registry</span>
-              </Link>
-            </div>
-          )}
         </div>
       </div>
 
@@ -256,8 +235,8 @@ export default function Navbar() {
       {mobileMenuOpen && (
         <div className="lg:hidden bg-[#0A1224] border-b border-amber-500/30 px-4 pt-3 pb-6 space-y-2">
           <div className="p-3 mb-2 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-300 flex items-center justify-between">
-            <span className="text-amber-300 font-mono">+94 11 234 5678</span>
-            <span className="text-slate-400 font-mono">reports@wtcgemlab.lk</span>
+            <span className="text-amber-300 font-mono">{LAB_CONTACT_INFO.phone}</span>
+            <span className="text-slate-400 font-mono">{LAB_CONTACT_INFO.email}</span>
           </div>
 
           <Link
@@ -286,7 +265,7 @@ export default function Navbar() {
             onClick={() => setMobileMenuOpen(false)}
             className="block px-3 py-2 rounded-md text-sm font-medium text-slate-200 hover:bg-slate-800"
           >
-            Report Formats (Sticker, Card, A4)
+            Report Formats (Sticker, Card, Detailed Report Certificate)
           </Link>
           <Link
             href="/verify"
@@ -319,17 +298,6 @@ export default function Navbar() {
               <span>Submit a Gemstone</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
-            {(!process.env.NEXT_PUBLIC_VERCEL_ENV ||
-              process.env.NEXT_PUBLIC_STAFF_PORTAL_ENABLED === 'true') && (
-              <Link
-                href="/admin"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-mono"
-              >
-                <User className="w-3.5 h-3.5 text-amber-400" />
-                <span>Staff Login / Admin</span>
-              </Link>
-            )}
           </div>
         </div>
       )}

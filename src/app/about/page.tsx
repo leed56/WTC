@@ -1,5 +1,4 @@
-import { Shield, Sparkles, Award, Scale, CheckCircle2, Building2, MapPin } from 'lucide-react';
-import { LAB_CONTACT_INFO } from '@/lib/gemData';
+import { Shield, Sparkles, Scale, CheckCircle2, Building2 } from 'lucide-react';
 
 export default function AboutPage() {
   return (
@@ -51,7 +50,7 @@ export default function AboutPage() {
               </div>
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                <span>Tamper-Proof Digital Verification: Real-time QR registry validation protects clients against counterfeit paperwork.</span>
+                <span>Tamper-Proof Digital Verification: Real-time online Report Number registry validation protects clients against counterfeit paperwork.</span>
               </div>
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -74,7 +73,7 @@ export default function AboutPage() {
             <Shield className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
             <h4 className="text-white font-cinzel font-bold text-base">Anti-Counterfeit Protection</h4>
             <p className="text-xs text-slate-400 mt-1">
-              Guilloche security background, official lab stamps, and scannable online QR code lookup.
+              Guilloche security background, official lab stamps, and online Report Number lookup.
             </p>
           </div>
           <div className="p-6 rounded-xl bg-slate-900/50 border border-slate-800">

@@ -14,6 +14,7 @@ import {
 
 export default function SubmissionPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [voucherCode, setVoucherCode] = useState<string>('');
   const [formData, setFormData] = useState({
     name: '',
     company: '',
@@ -29,8 +30,9 @@ export default function SubmissionPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    let resolvedVoucher = `WTC-SUB-${Math.floor(100000 + Math.random() * 900000)}`;
     try {
-      await fetch('/api/submissions', {
+      const res = await fetch('/api/submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -44,9 +46,14 @@ export default function SubmissionPage() {
           notes: formData.notes,
         }),
       });
+      const data = await res.json().catch(() => null);
+      if (data?.voucherCode) {
+        resolvedVoucher = String(data.voucherCode);
+      }
     } catch {
-      // Voucher confirmation still displays
+      // Fallback voucher still displays
     }
+    setVoucherCode(resolvedVoucher);
     setSubmitted(true);
   };
 
@@ -83,11 +90,11 @@ export default function SubmissionPage() {
             <div className="space-y-3 text-xs text-slate-300 font-mono">
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-amber-400" />
-                <span>Mon – Fri: 9:00 AM – 5:30 PM (No appointment necessary)</span>
+                <span>Mon – Fri: 9:00 AM – 6:00 PM (Sat: 9:00 AM – 2:00 PM)</span>
               </div>
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-amber-400" />
-                <span>Suite 1408, Tower B, World Trade Center</span>
+                <span>World Trade Center, No 26, 5th Floor, Colombo 01</span>
               </div>
             </div>
           </div>
@@ -134,7 +141,7 @@ export default function SubmissionPage() {
               </div>
               <h4 className="text-lg font-serif font-bold text-white">Submission Voucher Generated</h4>
               <p className="text-xs text-slate-300">
-                Your pre-intake voucher reference is <span className="font-mono text-amber-400 font-bold">WTC-INTAKE-{Math.floor(1000 + Math.random() * 9000)}</span>. A copy has been dispatched to {formData.email || 'your email'}.
+                Your pre-intake voucher reference is <span className="font-mono text-amber-400 font-bold">{voucherCode}</span>. Present or screenshot this voucher code when dropping off or shipping your stone(s) at WTC Gem Lab Colombo.
               </p>
               <button
                 onClick={() => setSubmitted(false)}
@@ -254,7 +261,7 @@ export default function SubmissionPage() {
                     onChange={(e) => setFormData({ ...formData, isExpress: e.target.checked })}
                     className="rounded bg-slate-950 border-slate-700 text-amber-500 focus:ring-amber-500"
                   />
-                  <span className="text-slate-300 font-medium">Request Same-Day Priority Express Service (+$30/stone)</span>
+                  <span className="text-slate-300 font-medium">Request Same-Day Priority Express Service</span>
                 </label>
               </div>
 

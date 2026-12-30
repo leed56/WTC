@@ -117,7 +117,7 @@ export default function Home() {
                       type="text"
                       value={reportInput}
                       onChange={(e) => setReportInput(e.target.value)}
-                      placeholder="Enter Report Number (e.g. WTC-26-000125)"
+                      placeholder="Enter Report Number (e.g. WTC-26-1001)"
                       className="w-full pl-10 pr-4 py-3 sm:py-3.5 rounded-xl bg-slate-950/90 border border-slate-700 text-white placeholder-slate-500 text-xs sm:text-sm font-mono focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
                     />
                   </div>
@@ -454,7 +454,7 @@ export default function Home() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             
             {/* Format 1: Verbal Sticker */}
             <div className="p-7 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-amber-500/40 transition flex flex-col justify-between shadow-xl">
@@ -580,7 +580,7 @@ export default function Home() {
                   Tier 03 &bull; Collector &amp; Auction
                 </div>
                 <h3 className="text-xl font-cinzel font-bold text-white mt-1 mb-3">
-                  A4 Gemological Certificate
+                  Detailed Report Certificate
                 </h3>
                 <p className="text-slate-400 text-xs leading-relaxed mb-6 font-sans">
                   Full archival dossier presented in a royal blue gold-embossed hardcover folder. Reserved for fine investment gemstones, collector pieces, and high-value jewelry.
@@ -606,6 +606,62 @@ export default function Home() {
                 <div>
                   <span className="text-[10px] text-slate-500 font-mono block">Turnaround</span>
                   <span className="text-xs font-bold font-mono text-white">24 – 48 Hours</span>
+                </div>
+                <Link
+                  href="/submission"
+                  className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-mono font-semibold transition"
+                >
+                  Request Tier &rarr;
+                </Link>
+              </div>
+            </div>
+
+            {/* Format 4: Advanced Analytic Report */}
+            <div className="p-7 rounded-2xl bg-slate-900/90 border border-amber-500/40 hover:border-amber-400/70 transition flex flex-col justify-between shadow-xl">
+              <div>
+                <div className="flex items-center justify-between mb-6">
+                  <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-400">
+                    <Microscope className="w-6 h-6" />
+                  </div>
+                  <span className="px-3 py-1 rounded-full bg-slate-950 text-[10px] font-mono text-amber-300 font-bold border border-slate-800">
+                    Spectroscopy Suite
+                  </span>
+                </div>
+
+                <div className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-semibold">
+                  Tier 04 &bull; Advanced Analytic
+                </div>
+                <h3 className="text-xl font-cinzel font-bold text-white mt-1 mb-3">
+                  Advanced Analytic Report
+                </h3>
+                <p className="text-slate-400 text-xs leading-relaxed mb-6 font-sans">
+                  Comprehensive spectroscopic analysis &amp; origin determination utilizing advanced laboratory instrumentation.
+                </p>
+
+                <div className="space-y-2.5 text-xs text-slate-300 font-sans border-t border-slate-800/80 pt-5 mb-6">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>ED-XRF Spectrometer</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>UV-VIS Spectrophotometer</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>FTIR Spectrometer</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>Raman Spectrometer</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
+                <div>
+                  <span className="text-[10px] text-slate-500 font-mono block">Turnaround</span>
+                  <span className="text-xs font-bold font-mono text-white">3 &ndash; 4 Days</span>
                 </div>
                 <Link
                   href="/submission"
